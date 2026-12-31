@@ -19,13 +19,13 @@ RSpec.describe CGLM::Mat2 do
       expect(described_class.new(m).to_a).to eq([1.0, 3.0, 2.0, 4.0])
     end
 
-    it "indexes by column then row, matching OpenGL/CGLM" do
-      expect(m[0, 0]).to eq(1.0) # col 0, row 0
-      expect(m[0, 1]).to eq(3.0) # col 0, row 1
-      expect(m[1, 0]).to eq(2.0) # col 1, row 0
-      expect(m[1, 1]).to eq(4.0) # col 1, row 1
-      m[0, 1] = 9
-      expect(m[0, 1]).to eq(9.0)
+    it "indexes by mathematical row then column" do
+      expect(m[0, 0]).to eq(1.0) # row 0, col 0
+      expect(m[1, 0]).to eq(3.0) # row 1, col 0
+      expect(m[0, 1]).to eq(2.0) # row 0, col 1
+      expect(m[1, 1]).to eq(4.0) # row 1, col 1
+      m[1, 0] = 9
+      expect(m[1, 0]).to eq(9.0)
       expect { m[2, 0] }.to raise_error(IndexError)
     end
 

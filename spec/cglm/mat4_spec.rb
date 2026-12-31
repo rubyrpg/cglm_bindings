@@ -37,13 +37,13 @@ RSpec.describe CGLM::Mat4 do
       expect(described_class.new(m).to_a).to eq(m.to_a)
     end
 
-    it "indexes by column then row, matching OpenGL/CGLM" do
+    it "indexes by mathematical row then column" do
       expect(m[0, 0]).to eq(1.0)
-      expect(m[0, 1]).to eq(5.0)
-      expect(m[1, 0]).to eq(2.0)
-      expect(m[3, 2]).to eq(12.0)
-      m[3, 2] = 99
-      expect(m[3, 2]).to eq(99.0)
+      expect(m[1, 0]).to eq(5.0)
+      expect(m[0, 1]).to eq(2.0)
+      expect(m[2, 3]).to eq(12.0)
+      m[2, 3] = 99
+      expect(m[2, 3]).to eq(99.0)
       expect { m[4, 0] }.to raise_error(IndexError)
       expect { m[0, 4] }.to raise_error(IndexError)
     end
@@ -108,8 +108,8 @@ RSpec.describe CGLM::Mat4 do
       expect(perspective[0, 0]).to be_within(1e-5).of(f / aspect)
       expect(perspective[1, 1]).to be_within(1e-5).of(f)
       expect(perspective[2, 2]).to be_within(1e-5).of(-(far + near) / (far - near))
-      expect(perspective[3, 2]).to be_within(1e-5).of(-(2 * far * near) / (far - near))
-      expect(perspective[2, 3]).to be_within(1e-5).of(-1.0)
+      expect(perspective[2, 3]).to be_within(1e-5).of(-(2 * far * near) / (far - near))
+      expect(perspective[3, 2]).to be_within(1e-5).of(-1.0)
       expect(perspective[3, 3]).to be_within(1e-5).of(0.0)
 
       ortho = described_class.ortho(-4, 4, -3, 3, 0.5, 100.5)

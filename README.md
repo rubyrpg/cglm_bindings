@@ -27,7 +27,7 @@ require "cglm_bindings"
 ## Conventions
 
 - **Precision:** all components are `float` (float32). Ruby values are converted to/from `Float` on the boundary.
-- **Matrices:** column-major everywhere, matching OpenGL/CGLM. `mat[col, row]` indexes column then row; `to_a` returns the flat column-major values in the same order as raw memory; `to_columns` returns nested columns; `to_bytes` and `write_into` produce the raw column-major float32 buffer for `glUniformMatrix4fv(..., transpose = GL_FALSE, ...)`. Constructors take nested columns or flat column-major values; no transposes or row-major conversions are needed.
+- **Matrices:** stored and uploaded in column-major order, matching OpenGL/CGLM. Element access follows mathematical notation: `mat[row, col]`. `to_a` returns the flat column-major values in the same order as raw memory; `to_columns` returns nested columns; `to_bytes` and `write_into` produce the raw column-major float32 buffer for `glUniformMatrix4fv(..., transpose = GL_FALSE, ...)`. Constructors take nested columns or flat column-major values; no transposes or row-major conversions are needed.
 - **Multiplication:** matrices multiply on the left of column vectors: `Matrix * Vec4`, `Mat4 * Mat4`. For a point use `mat.transform_point(vec3)` (w = 1) or `mat * CGLM::Vec4[x, y, z, 1]`; for a direction use `mat.transform_direction(vec3)` (w = 0).
 - **Quaternions:** stored as `[x, y, z, w]` (CGLM's order, scalar `w` last). `Quat#*` accepts a `Quat` (composition) or a `Vec3` (rotate). Angles are in radians unless stated otherwise; `Quat.from_euler(x, y, z, degrees: true)` (or `Quat.from_euler(vec3, degrees: true)`, or a trailing `true` positional argument) accepts degrees.
 - **Aliasing:** `write_into` uses byte offsets; a `Mat4` writes 64 bytes, `Mat3` 36, `Mat2` 16, `Vec4`/`Quat` 16, `Vec3` 12, `Vec2` 8.
@@ -110,7 +110,7 @@ model.transform_points!(points)              # transform in place, returns point
 | Area | Methods |
 |---|---|
 | Construction | `.new` (identity), `.new(columns)` (nested column arrays), `.new(flat)` (column-major), `.[]` (column arguments or flat column-major), `.new(other_mat)`, `.identity`, `.zero` |
-| Components | `[]`/`[]=` with `(col, row)` |
+| Components | `[]`/`[]=` with `(row, col)` |
 | Arithmetic | `*` (same-size matrix or vector), `multiply!(other)`, `.multiply(a, b, out = nil)`, `transpose`, `transpose!`, `inverse`, `invert!`, `determinant`/`det` |
 | Buffers / value | `to_a` (flat column-major), `to_columns` (nested columns), `to_bytes` (column-major float32), `write_into(buffer, offset = 0)`, `==`, `eql?`, `hash`, `inspect`, `to_s`, `dup` |
 | `Mat3` | `.from_quat(quat)`, `to_quat` |

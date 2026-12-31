@@ -68,27 +68,27 @@ mat_inspect_generic(VALUE self, const float *raw, int n)
 }
 
 static VALUE
-mat_get_index(float *raw, int n, VALUE colv, VALUE rowv)
+mat_get_index(float *raw, int n, VALUE rowv, VALUE colv)
 {
-  long col = NUM2LONG(colv);
   long row = NUM2LONG(rowv);
-  if (col < 0) col += n;
+  long col = NUM2LONG(colv);
   if (row < 0) row += n;
-  if (col < 0 || col >= n || row < 0 || row >= n) {
-    rb_raise(rb_eIndexError, "matrix index col %ld, row %ld outside %dx%d", col, row, n, n);
+  if (col < 0) col += n;
+  if (row < 0 || row >= n || col < 0 || col >= n) {
+    rb_raise(rb_eIndexError, "matrix index row %ld, column %ld outside %dx%d", row, col, n, n);
   }
   return cglm_float_value(raw[col * n + row]);
 }
 
 static VALUE
-mat_set_index(float *raw, int n, VALUE colv, VALUE rowv, VALUE value)
+mat_set_index(float *raw, int n, VALUE rowv, VALUE colv, VALUE value)
 {
-  long col = NUM2LONG(colv);
   long row = NUM2LONG(rowv);
-  if (col < 0) col += n;
+  long col = NUM2LONG(colv);
   if (row < 0) row += n;
-  if (col < 0 || col >= n || row < 0 || row >= n) {
-    rb_raise(rb_eIndexError, "matrix index col %ld, row %ld outside %dx%d", col, row, n, n);
+  if (col < 0) col += n;
+  if (row < 0 || row >= n || col < 0 || col >= n) {
+    rb_raise(rb_eIndexError, "matrix index row %ld, column %ld outside %dx%d", row, col, n, n);
   }
   raw[col * n + row] = cglm_num_to_float(value);
   return value;

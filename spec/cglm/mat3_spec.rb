@@ -16,13 +16,13 @@ RSpec.describe CGLM::Mat3 do
       expect(described_class.new(m).to_a).to eq(m.to_a)
     end
 
-    it "indexes by column then row and stores column-major bytes" do
+    it "indexes by row then column and stores column-major bytes" do
       expect(m[0, 0]).to eq(1.0)
-      expect(m[0, 1]).to eq(0.0)
-      expect(m[0, 2]).to eq(5.0)
-      expect(m[1, 2]).to eq(6.0)
-      m[1, 2] = 7
-      expect(m[1, 2]).to eq(7.0)
+      expect(m[1, 0]).to eq(0.0)
+      expect(m[2, 0]).to eq(5.0)
+      expect(m[2, 1]).to eq(6.0)
+      m[2, 1] = 7
+      expect(m[2, 1]).to eq(7.0)
       expect { m[3, 0] }.to raise_error(IndexError)
 
       identity = described_class.identity
