@@ -72,8 +72,9 @@ euler = turn.to_euler                        # => Vec3 radians
 ### OpenGL upload and zero-allocation paths
 
 ```ruby
-# Upload directly as column-major float32 bytes (transpose = GL_FALSE).
-gl.UniformMatrix4fv(location, 1, Engine::GL::FALSE, mvp.to_bytes)
+# Raw column-major float32 bytes, ready for glUniformMatrix4fv with transpose = GL_FALSE.
+# Pass these to whatever GL binding you use; cglm_bindings does not depend on one.
+bytes = mvp.to_bytes                         # 64-byte binary String for Mat4
 
 # Or write into a reusable buffer (e.g. an instancing VBO/string).
 mat.write_into(buffer, index * 64)
@@ -87,6 +88,8 @@ points = [CGLM::Vec3[0, 0, 0], CGLM::Vec3[1, 0, 0]]
 model.transform_points(points)               # new array of transformed points
 model.transform_points!(points)              # transform in place, returns points
 ```
+
+`cglm_bindings` only produces the values and bytes; it does not call OpenGL. For example, in `ruby_rpg` you would pass `mvp.to_bytes` to `Engine::GL.UniformMatrix4fv(location, 1, Engine::GL::FALSE, mvp.to_bytes)`; a different GL gem would consume the same string or pointer in its own way.
 
 ## API overview
 
