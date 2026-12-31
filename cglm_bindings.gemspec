@@ -25,7 +25,6 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = ">= 3.3.1"
   spec.require_paths = ["lib"]
   spec.metadata      = {
-    "homepage_uri"    => spec.homepage,
     "source_code_uri" => spec.homepage,
     "bug_tracker_uri" => "#{spec.homepage}/issues"
   }
