@@ -7,49 +7,33 @@ mat_parse_array(VALUE ary, int n, float *raw, const char *klass_name)
   long len = RARRAY_LEN(ary);
 
   if (len == n && n > 0 && RB_TYPE_P(RARRAY_AREF(ary, 0), T_ARRAY)) {
-    for (int r = 0; r < n; r++) {
-      VALUE row = RARRAY_AREF(ary, r);
-      Check_Type(row, T_ARRAY);
-      if (RARRAY_LEN(row) != n) {
-        rb_raise(rb_eArgError, "%s row %d must have %d elements", klass_name, r, n);
+    for (int c = 0; c < n; c++) {
+      VALUE col = RARRAY_AREF(ary, c);
+      Check_Type(col, T_ARRAY);
+      if (RARRAY_LEN(col) != n) {
+        rb_raise(rb_eArgError, "%s column %d must have %d elements", klass_name, c, n);
       }
-      for (int c = 0; c < n; c++) {
-        raw[c * n + r] = cglm_num_to_float(RARRAY_AREF(row, c));
+      for (int r = 0; r < n; r++) {
+        raw[c * n + r] = cglm_num_to_float(RARRAY_AREF(col, r));
       }
     }
     return;
   }
 
   if (len == (long)n * n) {
-    for (int r = 0; r < n; r++) {
-      for (int c = 0; c < n; c++) {
-        raw[c * n + r] = cglm_num_to_float(RARRAY_AREF(ary, r * n + c));
-      }
+    for (int i = 0; i < n * n; i++) {
+      raw[i] = cglm_num_to_float(RARRAY_AREF(ary, i));
     }
     return;
   }
 
   rb_raise(rb_eArgError,
-           "%s expects %d rows of %d numbers or %d numbers in row-major order",
+           "%s expects %d columns of %d numbers or %d numbers in column-major order",
            klass_name, n, n, n * n);
 }
 
 static VALUE
 mat_to_a_generic(const float *raw, int n)
-{
-  VALUE rows = rb_ary_new_capa(n);
-  for (int r = 0; r < n; r++) {
-    VALUE row = rb_ary_new_capa(n);
-    for (int c = 0; c < n; c++) {
-      rb_ary_push(row, cglm_float_value(raw[c * n + r]));
-    }
-    rb_ary_push(rows, row);
-  }
-  return rows;
-}
-
-static VALUE
-mat_to_flat_a_generic(const float *raw, int n)
 {
   VALUE ary = rb_ary_new_capa(n * n);
   for (int i = 0; i < n * n; i++) {
@@ -59,38 +43,52 @@ mat_to_flat_a_generic(const float *raw, int n)
 }
 
 static VALUE
+mat_to_columns_generic(const float *raw, int n)
+{
+  VALUE columns = rb_ary_new_capa(n);
+  for (int c = 0; c < n; c++) {
+    VALUE column = rb_ary_new_capa(n);
+    for (int r = 0; r < n; r++) {
+      rb_ary_push(column, cglm_float_value(raw[c * n + r]));
+    }
+    rb_ary_push(columns, column);
+  }
+  return columns;
+}
+
+static VALUE
 mat_inspect_generic(VALUE self, const float *raw, int n)
 {
   VALUE out = rb_str_new_cstr("#<");
   rb_str_cat_cstr(out, rb_obj_classname(self));
   rb_str_cat_cstr(out, " ");
-  rb_str_append(out, rb_inspect(mat_to_a_generic(raw, n)));
+  rb_str_append(out, rb_inspect(mat_to_columns_generic(raw, n)));
   rb_str_cat_cstr(out, ">");
   return out;
 }
 
 static VALUE
-mat_get_index(float *raw, int n, VALUE rowv, VALUE colv)
+mat_get_index(float *raw, int n, VALUE colv, VALUE rowv)
 {
-  long row = NUM2LONG(rowv);
   long col = NUM2LONG(colv);
-  if (row < 0) row += n;
+  long row = NUM2LONG(rowv);
   if (col < 0) col += n;
-  if (row < 0 || row >= n || col < 0 || col >= n) {
-    rb_raise(rb_eIndexError, "matrix index (%ld, %ld) outside %dx%d", row, col, n, n);
+  if (row < 0) row += n;
+  if (col < 0 || col >= n || row < 0 || row >= n) {
+    rb_raise(rb_eIndexError, "matrix index col %ld, row %ld outside %dx%d", col, row, n, n);
   }
   return cglm_float_value(raw[col * n + row]);
 }
 
 static VALUE
-mat_set_index(float *raw, int n, VALUE rowv, VALUE colv, VALUE value)
+mat_set_index(float *raw, int n, VALUE colv, VALUE rowv, VALUE value)
 {
-  long row = NUM2LONG(rowv);
   long col = NUM2LONG(colv);
-  if (row < 0) row += n;
+  long row = NUM2LONG(rowv);
   if (col < 0) col += n;
-  if (row < 0 || row >= n || col < 0 || col >= n) {
-    rb_raise(rb_eIndexError, "matrix index (%ld, %ld) outside %dx%d", row, col, n, n);
+  if (row < 0) row += n;
+  if (col < 0 || col >= n || row < 0 || row >= n) {
+    rb_raise(rb_eIndexError, "matrix index col %ld, row %ld outside %dx%d", col, row, n, n);
   }
   raw[col * n + row] = cglm_num_to_float(value);
   return value;
@@ -104,16 +102,16 @@ mat_s_create_generic(int argc, VALUE *argv, VALUE klass, int n, const char *klas
   }
 
   if (argc == n) {
-    int all_rows = 1;
+    int all_columns = 1;
     for (int i = 0; i < argc; i++) {
       if (!RB_TYPE_P(argv[i], T_ARRAY)) {
-        all_rows = 0;
+        all_columns = 0;
         break;
       }
     }
-    if (all_rows) {
-      VALUE rows = rb_ary_new_from_values(argc, argv);
-      return rb_class_new_instance(1, &rows, klass);
+    if (all_columns) {
+      VALUE columns = rb_ary_new_from_values(argc, argv);
+      return rb_class_new_instance(1, &columns, klass);
     }
   }
 
@@ -132,7 +130,7 @@ mat_s_create_generic(int argc, VALUE *argv, VALUE klass, int n, const char *klas
   }
 
   rb_raise(rb_eArgError,
-           "%s[] expects %d row arrays or %d row-major numbers",
+           "%s[] expects %d column arrays or %d column-major numbers",
            klass_name, n, n * n);
 }
 
@@ -227,7 +225,7 @@ static VALUE
 mat2_to_a(VALUE self) { return mat_to_a_generic((float *)mat2_ptr(self)->v, 2); }
 
 static VALUE
-mat2_to_flat_a(VALUE self) { return mat_to_flat_a_generic((float *)mat2_ptr(self)->v, 2); }
+mat2_to_columns(VALUE self) { return mat_to_columns_generic((float *)mat2_ptr(self)->v, 2); }
 
 static VALUE
 mat2_to_bytes(VALUE self) { return cglm_bytes(mat2_ptr(self)->v, sizeof(mat2)); }
@@ -412,7 +410,7 @@ static VALUE
 mat3_to_a(VALUE self) { return mat_to_a_generic((float *)mat3_ptr(self)->v, 3); }
 
 static VALUE
-mat3_to_flat_a(VALUE self) { return mat_to_flat_a_generic((float *)mat3_ptr(self)->v, 3); }
+mat3_to_columns(VALUE self) { return mat_to_columns_generic((float *)mat3_ptr(self)->v, 3); }
 
 static VALUE
 mat3_to_bytes(VALUE self) { return cglm_bytes(mat3_ptr(self)->v, sizeof(mat3)); }
@@ -712,7 +710,7 @@ static VALUE
 mat4_to_a(VALUE self) { return mat_to_a_generic((float *)mat4_ptr(self)->v, 4); }
 
 static VALUE
-mat4_to_flat_a(VALUE self) { return mat_to_flat_a_generic((float *)mat4_ptr(self)->v, 4); }
+mat4_to_columns(VALUE self) { return mat_to_columns_generic((float *)mat4_ptr(self)->v, 4); }
 
 static VALUE
 mat4_to_bytes(VALUE self) { return cglm_bytes(mat4_ptr(self)->v, sizeof(mat4)); }
@@ -896,7 +894,7 @@ cglm_init_mat(void)
   rb_define_singleton_method(cMat2, "multiply", mat2_s_multiply, -1);
   rb_define_method(cMat2, "initialize_copy", mat2_init_copy, 1);
   rb_define_method(cMat2, "to_a", mat2_to_a, 0);
-  rb_define_method(cMat2, "to_flat_a", mat2_to_flat_a, 0);
+  rb_define_method(cMat2, "to_columns", mat2_to_columns, 0);
   rb_define_method(cMat2, "to_bytes", mat2_to_bytes, 0);
   rb_define_method(cMat2, "write_into", mat2_write_into, -1);
   rb_define_method(cMat2, "[]", mat2_get, -1);
@@ -924,7 +922,7 @@ cglm_init_mat(void)
   rb_define_singleton_method(cMat3, "from_quat", mat3_s_from_quat, 1);
   rb_define_method(cMat3, "initialize_copy", mat3_init_copy, 1);
   rb_define_method(cMat3, "to_a", mat3_to_a, 0);
-  rb_define_method(cMat3, "to_flat_a", mat3_to_flat_a, 0);
+  rb_define_method(cMat3, "to_columns", mat3_to_columns, 0);
   rb_define_method(cMat3, "to_bytes", mat3_to_bytes, 0);
   rb_define_method(cMat3, "write_into", mat3_write_into, -1);
   rb_define_method(cMat3, "[]", mat3_get, -1);
@@ -963,7 +961,7 @@ cglm_init_mat(void)
   rb_define_singleton_method(cMat4, "orthographic", mat4_s_ortho, 6);
   rb_define_method(cMat4, "initialize_copy", mat4_init_copy, 1);
   rb_define_method(cMat4, "to_a", mat4_to_a, 0);
-  rb_define_method(cMat4, "to_flat_a", mat4_to_flat_a, 0);
+  rb_define_method(cMat4, "to_columns", mat4_to_columns, 0);
   rb_define_method(cMat4, "to_bytes", mat4_to_bytes, 0);
   rb_define_method(cMat4, "write_into", mat4_write_into, -1);
   rb_define_method(cMat4, "[]", mat4_get, -1);

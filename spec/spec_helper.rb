@@ -15,14 +15,12 @@ module CGLMSpecHelpers
   end
 
   def expect_mat(actual, expected, tolerance: 1e-5)
-    actual_rows = actual.to_a
-    expected_rows = expected.respond_to?(:to_a) ? expected.to_a : expected
-    expect(actual_rows.length).to eq(expected_rows.length)
-    actual_rows.zip(expected_rows).each do |actual_row, expected_row|
-      expect(actual_row.length).to eq(expected_row.length)
-      actual_row.zip(expected_row).each do |a, e|
-        expect(a).to be_within(tolerance).of(e)
-      end
+    actual_values = actual.to_a
+    expected_values = expected.respond_to?(:to_a) ? expected.to_a : expected
+    expected_values = expected_values.flatten(1) if expected_values.first.is_a?(Array)
+    expect(actual_values.length).to eq(expected_values.length)
+    actual_values.zip(expected_values).each do |a, e|
+      expect(a).to be_within(tolerance).of(e)
     end
   end
 end
