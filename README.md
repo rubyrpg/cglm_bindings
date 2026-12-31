@@ -89,7 +89,7 @@ model.transform_points(points)               # new array of transformed points
 model.transform_points!(points)              # transform in place, returns points
 ```
 
-`cglm_bindings` only produces the values and bytes; it does not call OpenGL. For example, in `ruby_rpg` you would pass `mvp.to_bytes` to `Engine::GL.UniformMatrix4fv(location, 1, Engine::GL::FALSE, mvp.to_bytes)`; a different GL gem would consume the same string or pointer in its own way.
+`cglm_bindings` only produces values and raw bytes; it does not call OpenGL or depend on any particular GL binding. Pass `to_bytes` / `write_into` output to whichever OpenGL binding your application already uses.
 
 ## API overview
 
