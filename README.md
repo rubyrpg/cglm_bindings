@@ -4,7 +4,7 @@ Native Ruby bindings for [CGLM](https://github.com/recp/cglm), the C OpenGL math
 
 - **No per-object native allocation.** Each Ruby object carries its CGLM struct inline (TypedData), so no Fiddle wrappers or malloc per vector.
 - **OpenGL-native conventions.** Column-major matrices, column-vector multiplication (`M * v`), float32 components. `to_bytes` / `write_into` copy the raw float32 buffer straight into an OpenGL uniform or instance buffer.
-- **Value API and hot-path API.** `v + w`, `m * v`, `q.rotate(v)` return new values for gameplay code; `add!`, `scale!`, `multiply!`, `normalize!`, `Mat4.multiply(a, b, out)`, `transform_points` and `write_into` avoid allocations in engine hot paths.
+- **Value API and hot-path API.** `v + w`, `m * v`, `q.rotate(v)` return new values for gameplay code; `add!`, `scale!`, `multiply!`, `normalize!`, `Mat4.multiply(a, b, out)`, `transform_points` and `write_into` avoid allocations in hot paths.
 - **CGLM is vendored** (`vendor/cglm`, v0.9.7) and compiled into the extension, so there is no runtime library dependency.
 
 Only the core 3D math types above are bound at the moment (no AABB, ray, frustum, etc. wrappers yet).
