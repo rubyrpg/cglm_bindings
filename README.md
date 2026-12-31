@@ -129,6 +129,17 @@ model.transform_points!(points)              # transform in place, returns point
 | Conversion | `to_mat4`, `to_mat3`, `to_euler` (Vec3 radians, XYZ), `basis` (three `Vec3` axes), `same_rotation?(other, tolerance = 1e-4)` |
 | Buffers / value | `to_a`/`to_xyzw` ([x, y, z, w]), `to_bytes`, `write_into(buffer, offset = 0)`, `==`, `eql?`, `hash`, `inspect`, `to_s`, `dup` |
 
+## Benchmarks
+
+[`benchmark/cglm_vs_matrix.rb`](benchmark/cglm_vs_matrix.rb) compares `cglm_bindings` with the `matrix` gem across vectors, matrices and quaternion operations, reporting iterations per second, ratios and Ruby object allocations per call.
+
+```bash
+bundle exec ruby benchmark/cglm_vs_matrix.rb
+bundle exec ruby benchmark/cglm_vs_matrix.rb --filter 'Vec3|Mat4' --time 0.3 --warmup 0.15
+```
+
+The script labels each row as a direct Matrix counterpart (`same`), a composed/hand-written Matrix equivalent (`equiv`), or CGLM-only (`only`). A snapshot from Windows x64 / Ruby 4.0.10 is in [`benchmark/RESULTS.md`](benchmark/RESULTS.md); rerun locally for your platform.
+
 ## License
 
 MIT. CGLM is MIT; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `vendor/cglm/LICENSE`.
