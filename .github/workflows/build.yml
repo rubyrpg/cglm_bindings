@@ -1,0 +1,110 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.4', '4.0']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      - name: Build native extension
+        run: bundle exec rake compile
+
+      - name: Run tests
+        run: bundle exec rspec
+
+      - name: Build and install gem
+        run: |
+          gem build cglm_bindings.gemspec
+          gem install cglm_bindings-*.gem
+
+      - name: Verify gem loads and computes
+        run: |
+          ruby -e "require 'cglm_bindings'; v = CGLM::Vec3[1, 2, 3]; m = CGLM::Mat4.translation(1, 2, 3); q = CGLM::Quat.from_axis_angle(CGLM::Vec3[0, 0, 1], Math::PI / 2); raise unless m.transform_point(v).to_a == [2.0, 4.0, 6.0]; raise unless (q * CGLM::Vec3[1, 0, 0]).to_a.zip([0.0, 1.0, 0.0]).all? { |a, b| (a - b).abs < 1e-5 }; puts 'cglm_bindings loaded and computed successfully'"
+
+  build-ubuntu:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.4', '4.0']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      - name: Build native extension
+        run: bundle exec rake compile
+
+      - name: Run tests
+        run: bundle exec rspec
+
+      - name: Build and install gem
+        run: |
+          gem build cglm_bindings.gemspec
+          gem install cglm_bindings-*.gem
+
+      - name: Verify gem loads and computes
+        run: |
+          ruby -e "require 'cglm_bindings'; v = CGLM::Vec3[1, 2, 3]; m = CGLM::Mat4.translation(1, 2, 3); q = CGLM::Quat.from_axis_angle(CGLM::Vec3[0, 0, 1], Math::PI / 2); raise unless m.transform_point(v).to_a == [2.0, 4.0, 6.0]; raise unless (q * CGLM::Vec3[1, 0, 0]).to_a.zip([0.0, 1.0, 0.0]).all? { |a, b| (a - b).abs < 1e-5 }; puts 'cglm_bindings loaded and computed successfully'"
+
+      - name: Verify gem loads without extensions copied into lib
+        run: |
+          printf ':install_extension_in_lib: false\n' > /tmp/gemrc
+          GEM_HOME=/tmp/gem-home GEM_PATH=/tmp/gem-home GEMRC=/tmp/gemrc \
+            gem install --no-document cglm_bindings-*.gem
+          GEM_HOME=/tmp/gem-home GEM_PATH=/tmp/gem-home \
+            ruby -e "require 'cglm_bindings'; v = CGLM::Vec3[1, 2, 3]; m = CGLM::Mat4.translation(1, 2, 3); raise unless m.transform_point(v).to_a == [2.0, 4.0, 6.0]; puts 'cglm_bindings loaded successfully without install_extension_in_lib'"
+
+  build-windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.4', '4.0']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      - name: Build native extension
+        run: bundle exec rake compile
+
+      - name: Run tests
+        run: bundle exec rspec
+
+      - name: Build and install gem
+        run: |
+          gem build cglm_bindings.gemspec
+          gem install cglm_bindings-*.gem
+
+      - name: Verify gem loads and computes
+        run: |
+          ruby -e "require 'cglm_bindings'; v = CGLM::Vec3[1, 2, 3]; m = CGLM::Mat4.translation(1, 2, 3); q = CGLM::Quat.from_axis_angle(CGLM::Vec3[0, 0, 1], Math::PI / 2); raise unless m.transform_point(v).to_a == [2.0, 4.0, 6.0]; raise unless (q * CGLM::Vec3[1, 0, 0]).to_a.zip([0.0, 1.0, 0.0]).all? { |a, b| (a - b).abs < 1e-5 }; puts 'cglm_bindings loaded and computed successfully'"
