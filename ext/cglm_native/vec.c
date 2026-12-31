@@ -20,7 +20,7 @@ vec2_initialize(int argc, VALUE *argv, VALUE self)
 {
   cglm_vec2_t *p = vec2_ptr(self);
   if (argc == 1) {
-    if (rb_obj_is_kind_of(argv[0], cVec2)) {
+    if (cglm_typed_p(argv[0], &cglm_vec2_type)) {
       glm_vec2_copy(vec2_ptr(argv[0])->v, p->v);
       return self;
     }
@@ -29,19 +29,19 @@ vec2_initialize(int argc, VALUE *argv, VALUE self)
       if (RARRAY_LEN(ary) != 2) {
         rb_raise(rb_eArgError, "CGLM::Vec2 array must have 2 elements");
       }
-      p->v[0] = cglm_num_to_float(RARRAY_AREF(ary, 0), "x");
-      p->v[1] = cglm_num_to_float(RARRAY_AREF(ary, 1), "y");
+      p->v[0] = cglm_num_to_float(RARRAY_AREF(ary, 0));
+      p->v[1] = cglm_num_to_float(RARRAY_AREF(ary, 1));
       return self;
     }
-    p->v[0] = cglm_num_to_float(argv[0], "x");
+    p->v[0] = cglm_num_to_float(argv[0]);
     p->v[1] = 0.0f;
     return self;
   }
   if (argc > 2) {
     rb_error_arity(argc, 0, 2);
   }
-  p->v[0] = argc > 0 ? cglm_num_to_float(argv[0], "x") : 0.0f;
-  p->v[1] = argc > 1 ? cglm_num_to_float(argv[1], "y") : 0.0f;
+  p->v[0] = argc > 0 ? cglm_num_to_float(argv[0]) : 0.0f;
+  p->v[1] = argc > 1 ? cglm_num_to_float(argv[1]) : 0.0f;
   return self;
 }
 
@@ -80,14 +80,14 @@ vec2_y(VALUE self) { return cglm_float_value(vec2_ptr(self)->v[1]); }
 static VALUE
 vec2_set_x(VALUE self, VALUE value)
 {
-  vec2_ptr(self)->v[0] = cglm_num_to_float(value, "x");
+  vec2_ptr(self)->v[0] = cglm_num_to_float(value);
   return value;
 }
 
 static VALUE
 vec2_set_y(VALUE self, VALUE value)
 {
-  vec2_ptr(self)->v[1] = cglm_num_to_float(value, "y");
+  vec2_ptr(self)->v[1] = cglm_num_to_float(value);
   return value;
 }
 
@@ -112,7 +112,7 @@ vec2_set(int argc, VALUE *argv, VALUE self)
   if (index < 0 || index >= 2) {
     rb_raise(rb_eIndexError, "index %ld outside of CGLM::Vec2", index);
   }
-  vec2_ptr(self)->v[index] = cglm_num_to_float(argv[1], "value");
+  vec2_ptr(self)->v[index] = cglm_num_to_float(argv[1]);
   return argv[1];
 }
 
@@ -140,7 +140,7 @@ vec2_write_into(int argc, VALUE *argv, VALUE self)
 static VALUE
 vec2_equal(VALUE self, VALUE other)
 {
-  if (!rb_obj_is_kind_of(other, cVec2)) return Qfalse;
+  if (!cglm_typed_p(other, &cglm_vec2_type)) return Qfalse;
   return cglm_floats_equal(vec2_ptr(self)->v, vec2_ptr(other)->v, 2) ? Qtrue : Qfalse;
 }
 
@@ -184,14 +184,14 @@ static VALUE
 vec2_mul_scalar(VALUE self, VALUE scalar)
 {
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
-  glm_vec2_scale(vec2_ptr(self)->v, cglm_num_to_float(scalar, "scalar"), vec2_ptr(obj)->v);
+  glm_vec2_scale(vec2_ptr(self)->v, cglm_num_to_float(scalar), vec2_ptr(obj)->v);
   return obj;
 }
 
 static VALUE
 vec2_div_scalar(VALUE self, VALUE scalar)
 {
-  float s = cglm_num_to_float(scalar, "scalar");
+  float s = cglm_num_to_float(scalar);
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
   glm_vec2_scale(vec2_ptr(self)->v, 1.0f / s, vec2_ptr(obj)->v);
   return obj;
@@ -229,7 +229,7 @@ vec2_mul_vec_bang(VALUE self, VALUE other)
 static VALUE
 vec2_scale_bang(VALUE self, VALUE scalar)
 {
-  glm_vec2_scale(vec2_ptr(self)->v, cglm_num_to_float(scalar, "scalar"), vec2_ptr(self)->v);
+  glm_vec2_scale(vec2_ptr(self)->v, cglm_num_to_float(scalar), vec2_ptr(self)->v);
   return self;
 }
 
@@ -288,7 +288,7 @@ static VALUE
 vec2_lerp(VALUE self, VALUE other, VALUE t)
 {
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
-  glm_vec2_lerp(vec2_ptr(self)->v, vec2_ptr(other)->v, cglm_num_to_float(t, "t"), vec2_ptr(obj)->v);
+  glm_vec2_lerp(vec2_ptr(self)->v, vec2_ptr(other)->v, cglm_num_to_float(t), vec2_ptr(obj)->v);
   return obj;
 }
 
@@ -312,7 +312,7 @@ vec3_initialize(int argc, VALUE *argv, VALUE self)
 {
   cglm_vec3_t *p = vec3_ptr(self);
   if (argc == 1) {
-    if (rb_obj_is_kind_of(argv[0], cVec3)) {
+    if (cglm_typed_p(argv[0], &cglm_vec3_type)) {
       glm_vec3_copy(vec3_ptr(argv[0])->v, p->v);
       return self;
     }
@@ -322,11 +322,11 @@ vec3_initialize(int argc, VALUE *argv, VALUE self)
         rb_raise(rb_eArgError, "CGLM::Vec3 array must have 3 elements");
       }
       for (int i = 0; i < 3; i++) {
-        p->v[i] = cglm_num_to_float(RARRAY_AREF(ary, i), "component");
+        p->v[i] = cglm_num_to_float(RARRAY_AREF(ary, i));
       }
       return self;
     }
-    p->v[0] = cglm_num_to_float(argv[0], "x");
+    p->v[0] = cglm_num_to_float(argv[0]);
     p->v[1] = 0.0f;
     p->v[2] = 0.0f;
     return self;
@@ -334,9 +334,9 @@ vec3_initialize(int argc, VALUE *argv, VALUE self)
   if (argc > 3) {
     rb_error_arity(argc, 0, 3);
   }
-  p->v[0] = argc > 0 ? cglm_num_to_float(argv[0], "x") : 0.0f;
-  p->v[1] = argc > 1 ? cglm_num_to_float(argv[1], "y") : 0.0f;
-  p->v[2] = argc > 2 ? cglm_num_to_float(argv[2], "z") : 0.0f;
+  p->v[0] = argc > 0 ? cglm_num_to_float(argv[0]) : 0.0f;
+  p->v[1] = argc > 1 ? cglm_num_to_float(argv[1]) : 0.0f;
+  p->v[2] = argc > 2 ? cglm_num_to_float(argv[2]) : 0.0f;
   return self;
 }
 
@@ -378,21 +378,21 @@ vec3_z(VALUE self) { return cglm_float_value(vec3_ptr(self)->v[2]); }
 static VALUE
 vec3_set_x(VALUE self, VALUE value)
 {
-  vec3_ptr(self)->v[0] = cglm_num_to_float(value, "x");
+  vec3_ptr(self)->v[0] = cglm_num_to_float(value);
   return value;
 }
 
 static VALUE
 vec3_set_y(VALUE self, VALUE value)
 {
-  vec3_ptr(self)->v[1] = cglm_num_to_float(value, "y");
+  vec3_ptr(self)->v[1] = cglm_num_to_float(value);
   return value;
 }
 
 static VALUE
 vec3_set_z(VALUE self, VALUE value)
 {
-  vec3_ptr(self)->v[2] = cglm_num_to_float(value, "z");
+  vec3_ptr(self)->v[2] = cglm_num_to_float(value);
   return value;
 }
 
@@ -417,7 +417,7 @@ vec3_set(int argc, VALUE *argv, VALUE self)
   if (index < 0 || index >= 3) {
     rb_raise(rb_eIndexError, "index %ld outside of CGLM::Vec3", index);
   }
-  vec3_ptr(self)->v[index] = cglm_num_to_float(argv[1], "value");
+  vec3_ptr(self)->v[index] = cglm_num_to_float(argv[1]);
   return argv[1];
 }
 
@@ -448,7 +448,7 @@ vec3_write_into(int argc, VALUE *argv, VALUE self)
 static VALUE
 vec3_equal(VALUE self, VALUE other)
 {
-  if (!rb_obj_is_kind_of(other, cVec3)) return Qfalse;
+  if (!cglm_typed_p(other, &cglm_vec3_type)) return Qfalse;
   return cglm_floats_equal(vec3_ptr(self)->v, vec3_ptr(other)->v, 3) ? Qtrue : Qfalse;
 }
 
@@ -492,14 +492,14 @@ static VALUE
 vec3_mul_scalar(VALUE self, VALUE scalar)
 {
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
-  glm_vec3_scale(vec3_ptr(self)->v, cglm_num_to_float(scalar, "scalar"), vec3_ptr(obj)->v);
+  glm_vec3_scale(vec3_ptr(self)->v, cglm_num_to_float(scalar), vec3_ptr(obj)->v);
   return obj;
 }
 
 static VALUE
 vec3_div_scalar(VALUE self, VALUE scalar)
 {
-  float s = cglm_num_to_float(scalar, "scalar");
+  float s = cglm_num_to_float(scalar);
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
   glm_vec3_scale(vec3_ptr(self)->v, 1.0f / s, vec3_ptr(obj)->v);
   return obj;
@@ -537,7 +537,7 @@ vec3_mul_vec_bang(VALUE self, VALUE other)
 static VALUE
 vec3_scale_bang(VALUE self, VALUE scalar)
 {
-  glm_vec3_scale(vec3_ptr(self)->v, cglm_num_to_float(scalar, "scalar"), vec3_ptr(self)->v);
+  glm_vec3_scale(vec3_ptr(self)->v, cglm_num_to_float(scalar), vec3_ptr(self)->v);
   return self;
 }
 
@@ -598,7 +598,7 @@ static VALUE
 vec3_lerp(VALUE self, VALUE other, VALUE t)
 {
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
-  glm_vec3_lerp(vec3_ptr(self)->v, vec3_ptr(other)->v, cglm_num_to_float(t, "t"), vec3_ptr(obj)->v);
+  glm_vec3_lerp(vec3_ptr(self)->v, vec3_ptr(other)->v, cglm_num_to_float(t), vec3_ptr(obj)->v);
   return obj;
 }
 
@@ -622,7 +622,7 @@ vec4_initialize(int argc, VALUE *argv, VALUE self)
 {
   cglm_vec4_t *p = vec4_ptr(self);
   if (argc == 1) {
-    if (rb_obj_is_kind_of(argv[0], cVec4)) {
+    if (cglm_typed_p(argv[0], &cglm_vec4_type)) {
       glm_vec4_copy(vec4_ptr(argv[0])->v, p->v);
       return self;
     }
@@ -632,11 +632,11 @@ vec4_initialize(int argc, VALUE *argv, VALUE self)
         rb_raise(rb_eArgError, "CGLM::Vec4 array must have 4 elements");
       }
       for (int i = 0; i < 4; i++) {
-        p->v[i] = cglm_num_to_float(RARRAY_AREF(ary, i), "component");
+        p->v[i] = cglm_num_to_float(RARRAY_AREF(ary, i));
       }
       return self;
     }
-    p->v[0] = cglm_num_to_float(argv[0], "x");
+    p->v[0] = cglm_num_to_float(argv[0]);
     p->v[1] = 0.0f;
     p->v[2] = 0.0f;
     p->v[3] = 0.0f;
@@ -645,10 +645,10 @@ vec4_initialize(int argc, VALUE *argv, VALUE self)
   if (argc > 4) {
     rb_error_arity(argc, 0, 4);
   }
-  p->v[0] = argc > 0 ? cglm_num_to_float(argv[0], "x") : 0.0f;
-  p->v[1] = argc > 1 ? cglm_num_to_float(argv[1], "y") : 0.0f;
-  p->v[2] = argc > 2 ? cglm_num_to_float(argv[2], "z") : 0.0f;
-  p->v[3] = argc > 3 ? cglm_num_to_float(argv[3], "w") : 0.0f;
+  p->v[0] = argc > 0 ? cglm_num_to_float(argv[0]) : 0.0f;
+  p->v[1] = argc > 1 ? cglm_num_to_float(argv[1]) : 0.0f;
+  p->v[2] = argc > 2 ? cglm_num_to_float(argv[2]) : 0.0f;
+  p->v[3] = argc > 3 ? cglm_num_to_float(argv[3]) : 0.0f;
   return self;
 }
 
@@ -693,28 +693,28 @@ vec4_w(VALUE self) { return cglm_float_value(vec4_ptr(self)->v[3]); }
 static VALUE
 vec4_set_x(VALUE self, VALUE value)
 {
-  vec4_ptr(self)->v[0] = cglm_num_to_float(value, "x");
+  vec4_ptr(self)->v[0] = cglm_num_to_float(value);
   return value;
 }
 
 static VALUE
 vec4_set_y(VALUE self, VALUE value)
 {
-  vec4_ptr(self)->v[1] = cglm_num_to_float(value, "y");
+  vec4_ptr(self)->v[1] = cglm_num_to_float(value);
   return value;
 }
 
 static VALUE
 vec4_set_z(VALUE self, VALUE value)
 {
-  vec4_ptr(self)->v[2] = cglm_num_to_float(value, "z");
+  vec4_ptr(self)->v[2] = cglm_num_to_float(value);
   return value;
 }
 
 static VALUE
 vec4_set_w(VALUE self, VALUE value)
 {
-  vec4_ptr(self)->v[3] = cglm_num_to_float(value, "w");
+  vec4_ptr(self)->v[3] = cglm_num_to_float(value);
   return value;
 }
 
@@ -739,7 +739,7 @@ vec4_set(int argc, VALUE *argv, VALUE self)
   if (index < 0 || index >= 4) {
     rb_raise(rb_eIndexError, "index %ld outside of CGLM::Vec4", index);
   }
-  vec4_ptr(self)->v[index] = cglm_num_to_float(argv[1], "value");
+  vec4_ptr(self)->v[index] = cglm_num_to_float(argv[1]);
   return argv[1];
 }
 
@@ -771,7 +771,7 @@ vec4_write_into(int argc, VALUE *argv, VALUE self)
 static VALUE
 vec4_equal(VALUE self, VALUE other)
 {
-  if (!rb_obj_is_kind_of(other, cVec4)) return Qfalse;
+  if (!cglm_typed_p(other, &cglm_vec4_type)) return Qfalse;
   return cglm_floats_equal(vec4_ptr(self)->v, vec4_ptr(other)->v, 4) ? Qtrue : Qfalse;
 }
 
@@ -815,14 +815,14 @@ static VALUE
 vec4_mul_scalar(VALUE self, VALUE scalar)
 {
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
-  glm_vec4_scale(vec4_ptr(self)->v, cglm_num_to_float(scalar, "scalar"), vec4_ptr(obj)->v);
+  glm_vec4_scale(vec4_ptr(self)->v, cglm_num_to_float(scalar), vec4_ptr(obj)->v);
   return obj;
 }
 
 static VALUE
 vec4_div_scalar(VALUE self, VALUE scalar)
 {
-  float s = cglm_num_to_float(scalar, "scalar");
+  float s = cglm_num_to_float(scalar);
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
   glm_vec4_scale(vec4_ptr(self)->v, 1.0f / s, vec4_ptr(obj)->v);
   return obj;
@@ -860,7 +860,7 @@ vec4_mul_vec_bang(VALUE self, VALUE other)
 static VALUE
 vec4_scale_bang(VALUE self, VALUE scalar)
 {
-  glm_vec4_scale(vec4_ptr(self)->v, cglm_num_to_float(scalar, "scalar"), vec4_ptr(self)->v);
+  glm_vec4_scale(vec4_ptr(self)->v, cglm_num_to_float(scalar), vec4_ptr(self)->v);
   return self;
 }
 
@@ -913,7 +913,7 @@ static VALUE
 vec4_lerp(VALUE self, VALUE other, VALUE t)
 {
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
-  glm_vec4_lerp(vec4_ptr(self)->v, vec4_ptr(other)->v, cglm_num_to_float(t, "t"), vec4_ptr(obj)->v);
+  glm_vec4_lerp(vec4_ptr(self)->v, vec4_ptr(other)->v, cglm_num_to_float(t), vec4_ptr(obj)->v);
   return obj;
 }
 

@@ -56,70 +56,58 @@ typedef struct {
   versor v;
 } cglm_quat_t;
 
-static inline cglm_vec2_t *get_vec2(VALUE obj) {
-  if (!rb_obj_is_kind_of(obj, cVec2)) {
-    rb_raise(rb_eTypeError, "expected CGLM::Vec2, got %s", rb_obj_classname(obj));
+/* Fast inline type check for hot-path operands. Falls back to
+ * rb_check_typeddata so wrong types still raise the standard TypeError. */
+static inline int cglm_typed_p(VALUE obj, const rb_data_type_t *type) {
+  return RB_TYPE_P(obj, RUBY_T_DATA) && RTYPEDDATA_P(obj) && RTYPEDDATA_TYPE(obj) == type;
+}
+
+static inline void *cglm_typed_data(VALUE obj, const rb_data_type_t *type) {
+  if (RB_LIKELY(cglm_typed_p(obj, type))) {
+    return RTYPEDDATA_GET_DATA(obj);
   }
-  cglm_vec2_t *ptr;
-  TypedData_Get_Struct(obj, cglm_vec2_t, &cglm_vec2_type, ptr);
-  return ptr;
+  return rb_check_typeddata(obj, type);
+}
+
+static inline cglm_vec2_t *get_vec2(VALUE obj) {
+  return (cglm_vec2_t *)cglm_typed_data(obj, &cglm_vec2_type);
 }
 
 static inline cglm_vec3_t *get_vec3(VALUE obj) {
-  if (!rb_obj_is_kind_of(obj, cVec3)) {
-    rb_raise(rb_eTypeError, "expected CGLM::Vec3, got %s", rb_obj_classname(obj));
-  }
-  cglm_vec3_t *ptr;
-  TypedData_Get_Struct(obj, cglm_vec3_t, &cglm_vec3_type, ptr);
-  return ptr;
+  return (cglm_vec3_t *)cglm_typed_data(obj, &cglm_vec3_type);
 }
 
 static inline cglm_vec4_t *get_vec4(VALUE obj) {
-  if (!rb_obj_is_kind_of(obj, cVec4)) {
-    rb_raise(rb_eTypeError, "expected CGLM::Vec4, got %s", rb_obj_classname(obj));
-  }
-  cglm_vec4_t *ptr;
-  TypedData_Get_Struct(obj, cglm_vec4_t, &cglm_vec4_type, ptr);
-  return ptr;
+  return (cglm_vec4_t *)cglm_typed_data(obj, &cglm_vec4_type);
 }
 
 static inline cglm_mat2_t *get_mat2(VALUE obj) {
-  if (!rb_obj_is_kind_of(obj, cMat2)) {
-    rb_raise(rb_eTypeError, "expected CGLM::Mat2, got %s", rb_obj_classname(obj));
-  }
-  cglm_mat2_t *ptr;
-  TypedData_Get_Struct(obj, cglm_mat2_t, &cglm_mat2_type, ptr);
-  return ptr;
+  return (cglm_mat2_t *)cglm_typed_data(obj, &cglm_mat2_type);
 }
 
 static inline cglm_mat3_t *get_mat3(VALUE obj) {
-  if (!rb_obj_is_kind_of(obj, cMat3)) {
-    rb_raise(rb_eTypeError, "expected CGLM::Mat3, got %s", rb_obj_classname(obj));
-  }
-  cglm_mat3_t *ptr;
-  TypedData_Get_Struct(obj, cglm_mat3_t, &cglm_mat3_type, ptr);
-  return ptr;
+  return (cglm_mat3_t *)cglm_typed_data(obj, &cglm_mat3_type);
 }
 
 static inline cglm_mat4_t *get_mat4(VALUE obj) {
-  if (!rb_obj_is_kind_of(obj, cMat4)) {
-    rb_raise(rb_eTypeError, "expected CGLM::Mat4, got %s", rb_obj_classname(obj));
-  }
-  cglm_mat4_t *ptr;
-  TypedData_Get_Struct(obj, cglm_mat4_t, &cglm_mat4_type, ptr);
-  return ptr;
+  return (cglm_mat4_t *)cglm_typed_data(obj, &cglm_mat4_type);
 }
 
 static inline cglm_quat_t *get_quat(VALUE obj) {
-  if (!rb_obj_is_kind_of(obj, cQuat)) {
-    rb_raise(rb_eTypeError, "expected CGLM::Quat, got %s", rb_obj_classname(obj));
-  }
-  cglm_quat_t *ptr;
-  TypedData_Get_Struct(obj, cglm_quat_t, &cglm_quat_type, ptr);
-  return ptr;
+  return (cglm_quat_t *)cglm_typed_data(obj, &cglm_quat_type);
 }
 
-float cglm_num_to_float(VALUE value, const char *what);
+/* Fast paths for the common Float/Fixnum cases; other Numerics go through
+ * NUM2DBL, which also raises TypeError for non-numeric values. */
+static inline float cglm_num_to_float(VALUE value) {
+  if (RB_FLOAT_TYPE_P(value)) {
+    return (float)RFLOAT_VALUE(value);
+  }
+  if (FIXNUM_P(value)) {
+    return (float)FIX2LONG(value);
+  }
+  return (float)NUM2DBL(value);
+}
 VALUE cglm_float_value(float value);
 VALUE cglm_bytes(const void *data, size_t bytes);
 VALUE cglm_write_into(VALUE buffer, const void *data, size_t bytes, VALUE offset);

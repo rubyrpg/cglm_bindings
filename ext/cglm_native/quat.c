@@ -16,7 +16,7 @@ quat_initialize(int argc, VALUE *argv, VALUE self)
 {
   cglm_quat_t *p = quat_ptr(self);
   if (argc == 1) {
-    if (rb_obj_is_kind_of(argv[0], cQuat)) {
+    if (cglm_typed_p(argv[0], &cglm_quat_type)) {
       glm_quat_copy(quat_ptr(argv[0])->v, p->v);
       return self;
     }
@@ -26,11 +26,11 @@ quat_initialize(int argc, VALUE *argv, VALUE self)
         rb_raise(rb_eArgError, "CGLM::Quat array must have 4 elements [x, y, z, w]");
       }
       for (int i = 0; i < 4; i++) {
-        p->v[i] = cglm_num_to_float(RARRAY_AREF(ary, i), "quaternion component");
+        p->v[i] = cglm_num_to_float(RARRAY_AREF(ary, i));
       }
       return self;
     }
-    p->v[0] = cglm_num_to_float(argv[0], "x");
+    p->v[0] = cglm_num_to_float(argv[0]);
     p->v[1] = 0.0f;
     p->v[2] = 0.0f;
     p->v[3] = 1.0f;
@@ -39,10 +39,10 @@ quat_initialize(int argc, VALUE *argv, VALUE self)
   if (argc > 4) {
     rb_error_arity(argc, 0, 4);
   }
-  p->v[0] = argc > 0 ? cglm_num_to_float(argv[0], "x") : 0.0f;
-  p->v[1] = argc > 1 ? cglm_num_to_float(argv[1], "y") : 0.0f;
-  p->v[2] = argc > 2 ? cglm_num_to_float(argv[2], "z") : 0.0f;
-  p->v[3] = argc > 3 ? cglm_num_to_float(argv[3], "w") : 1.0f;
+  p->v[0] = argc > 0 ? cglm_num_to_float(argv[0]) : 0.0f;
+  p->v[1] = argc > 1 ? cglm_num_to_float(argv[1]) : 0.0f;
+  p->v[2] = argc > 2 ? cglm_num_to_float(argv[2]) : 0.0f;
+  p->v[3] = argc > 3 ? cglm_num_to_float(argv[3]) : 1.0f;
   return self;
 }
 
@@ -69,7 +69,7 @@ static VALUE
 quat_s_from_axis_angle(VALUE klass, VALUE axis, VALUE angle)
 {
   VALUE obj = rb_obj_alloc(klass);
-  glm_quatv(quat_ptr(obj)->v, cglm_num_to_float(angle, "angle"), get_vec3(axis)->v);
+  glm_quatv(quat_ptr(obj)->v, cglm_num_to_float(angle), get_vec3(axis)->v);
   return obj;
 }
 
@@ -90,7 +90,7 @@ quat_s_from_euler(int argc, VALUE *argv, VALUE klass)
   vec3 e;
   int use_degrees = 0;
 
-  if (argc >= 1 && rb_obj_is_kind_of(argv[0], cVec3)) {
+  if (argc >= 1 && cglm_typed_p(argv[0], &cglm_vec3_type)) {
     if (argc > 2) {
       rb_raise(rb_eArgError, "expected (Vec3, degrees = false) or (x, y, z, degrees = false)");
     }
@@ -100,9 +100,9 @@ quat_s_from_euler(int argc, VALUE *argv, VALUE klass)
     if (argc < 3 || argc > 4) {
       rb_raise(rb_eArgError, "expected (Vec3, degrees = false) or (x, y, z, degrees = false)");
     }
-    e[0] = cglm_num_to_float(argv[0], "x");
-    e[1] = cglm_num_to_float(argv[1], "y");
-    e[2] = cglm_num_to_float(argv[2], "z");
+    e[0] = cglm_num_to_float(argv[0]);
+    e[1] = cglm_num_to_float(argv[1]);
+    e[2] = cglm_num_to_float(argv[2]);
     if (argc == 4) use_degrees = quat_arg_degrees(argv[3]);
   }
 
@@ -196,28 +196,28 @@ static VALUE quat_w(VALUE self) { return cglm_float_value(quat_ptr(self)->v[3]);
 static VALUE
 quat_set_x(VALUE self, VALUE value)
 {
-  quat_ptr(self)->v[0] = cglm_num_to_float(value, "x");
+  quat_ptr(self)->v[0] = cglm_num_to_float(value);
   return value;
 }
 
 static VALUE
 quat_set_y(VALUE self, VALUE value)
 {
-  quat_ptr(self)->v[1] = cglm_num_to_float(value, "y");
+  quat_ptr(self)->v[1] = cglm_num_to_float(value);
   return value;
 }
 
 static VALUE
 quat_set_z(VALUE self, VALUE value)
 {
-  quat_ptr(self)->v[2] = cglm_num_to_float(value, "z");
+  quat_ptr(self)->v[2] = cglm_num_to_float(value);
   return value;
 }
 
 static VALUE
 quat_set_w(VALUE self, VALUE value)
 {
-  quat_ptr(self)->v[3] = cglm_num_to_float(value, "w");
+  quat_ptr(self)->v[3] = cglm_num_to_float(value);
   return value;
 }
 
@@ -242,7 +242,7 @@ quat_set(int argc, VALUE *argv, VALUE self)
   if (index < 0 || index >= 4) {
     rb_raise(rb_eIndexError, "index %ld outside of CGLM::Quat", index);
   }
-  quat_ptr(self)->v[index] = cglm_num_to_float(argv[1], "value");
+  quat_ptr(self)->v[index] = cglm_num_to_float(argv[1]);
   return argv[1];
 }
 
@@ -274,7 +274,7 @@ quat_write_into(int argc, VALUE *argv, VALUE self)
 static VALUE
 quat_equal(VALUE self, VALUE other)
 {
-  if (!rb_obj_is_kind_of(other, cQuat)) return Qfalse;
+  if (!cglm_typed_p(other, &cglm_quat_type)) return Qfalse;
   return cglm_floats_equal(quat_ptr(self)->v, quat_ptr(other)->v, 4) ? Qtrue : Qfalse;
 }
 
@@ -290,12 +290,12 @@ quat_inspect(VALUE self)
 static VALUE
 quat_mul(VALUE self, VALUE other)
 {
-  if (rb_obj_is_kind_of(other, cQuat)) {
+  if (cglm_typed_p(other, &cglm_quat_type)) {
     VALUE obj = rb_obj_alloc(rb_obj_class(self));
     glm_quat_mul(quat_ptr(self)->v, quat_ptr(other)->v, quat_ptr(obj)->v);
     return obj;
   }
-  if (rb_obj_is_kind_of(other, cVec3)) {
+  if (cglm_typed_p(other, &cglm_vec3_type)) {
     VALUE obj = rb_obj_alloc(cVec3);
     glm_quat_rotatev(quat_ptr(self)->v, get_vec3(other)->v, get_vec3(obj)->v);
     return obj;
@@ -392,7 +392,7 @@ static VALUE
 quat_slerp(VALUE self, VALUE other, VALUE t)
 {
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
-  glm_quat_slerp(quat_ptr(self)->v, quat_ptr(other)->v, cglm_num_to_float(t, "t"), quat_ptr(obj)->v);
+  glm_quat_slerp(quat_ptr(self)->v, quat_ptr(other)->v, cglm_num_to_float(t), quat_ptr(obj)->v);
   return obj;
 }
 
@@ -400,7 +400,7 @@ static VALUE
 quat_lerp(VALUE self, VALUE other, VALUE t)
 {
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
-  glm_quat_lerp(quat_ptr(self)->v, quat_ptr(other)->v, cglm_num_to_float(t, "t"), quat_ptr(obj)->v);
+  glm_quat_lerp(quat_ptr(self)->v, quat_ptr(other)->v, cglm_num_to_float(t), quat_ptr(obj)->v);
   return obj;
 }
 
@@ -408,7 +408,7 @@ static VALUE
 quat_nlerp(VALUE self, VALUE other, VALUE t)
 {
   VALUE obj = rb_obj_alloc(rb_obj_class(self));
-  glm_quat_nlerp(quat_ptr(self)->v, quat_ptr(other)->v, cglm_num_to_float(t, "t"), quat_ptr(obj)->v);
+  glm_quat_nlerp(quat_ptr(self)->v, quat_ptr(other)->v, cglm_num_to_float(t), quat_ptr(obj)->v);
   return obj;
 }
 

@@ -14,7 +14,7 @@ mat_parse_array(VALUE ary, int n, float *raw, const char *klass_name)
         rb_raise(rb_eArgError, "%s row %d must have %d elements", klass_name, r, n);
       }
       for (int c = 0; c < n; c++) {
-        raw[c * n + r] = cglm_num_to_float(RARRAY_AREF(row, c), "matrix element");
+        raw[c * n + r] = cglm_num_to_float(RARRAY_AREF(row, c));
       }
     }
     return;
@@ -23,7 +23,7 @@ mat_parse_array(VALUE ary, int n, float *raw, const char *klass_name)
   if (len == (long)n * n) {
     for (int r = 0; r < n; r++) {
       for (int c = 0; c < n; c++) {
-        raw[c * n + r] = cglm_num_to_float(RARRAY_AREF(ary, r * n + c), "matrix element");
+        raw[c * n + r] = cglm_num_to_float(RARRAY_AREF(ary, r * n + c));
       }
     }
     return;
@@ -92,7 +92,7 @@ mat_set_index(float *raw, int n, VALUE rowv, VALUE colv, VALUE value)
   if (row < 0 || row >= n || col < 0 || col >= n) {
     rb_raise(rb_eIndexError, "matrix index (%ld, %ld) outside %dx%d", row, col, n, n);
   }
-  raw[col * n + row] = cglm_num_to_float(value, "matrix element");
+  raw[col * n + row] = cglm_num_to_float(value);
   return value;
 }
 
@@ -139,13 +139,13 @@ mat_s_create_generic(int argc, VALUE *argv, VALUE klass, int n, const char *klas
 static void
 read_vec3_coords(int argc, VALUE *argv, vec3 out, const char *what)
 {
-  if (argc == 1 && rb_obj_is_kind_of(argv[0], cVec3)) {
+  if (argc == 1 && cglm_typed_p(argv[0], &cglm_vec3_type)) {
     glm_vec3_copy(get_vec3(argv[0])->v, out);
     return;
   }
   if (argc == 3) {
     for (int i = 0; i < 3; i++) {
-      out[i] = cglm_num_to_float(argv[i], what);
+      out[i] = cglm_num_to_float(argv[i]);
     }
     return;
   }
@@ -173,7 +173,7 @@ mat2_initialize(int argc, VALUE *argv, VALUE self)
   cglm_mat2_t *p = mat2_ptr(self);
   if (argc == 0) return self;
   if (argc > 1) rb_error_arity(argc, 0, 1);
-  if (rb_obj_is_kind_of(argv[0], cMat2)) {
+  if (cglm_typed_p(argv[0], &cglm_mat2_type)) {
     glm_mat2_copy(mat2_ptr(argv[0])->v, p->v);
     return self;
   }
@@ -257,7 +257,7 @@ mat2_set(int argc, VALUE *argv, VALUE self)
 static VALUE
 mat2_equal(VALUE self, VALUE other)
 {
-  if (!rb_obj_is_kind_of(other, cMat2)) return Qfalse;
+  if (!cglm_typed_p(other, &cglm_mat2_type)) return Qfalse;
   return cglm_floats_equal((float *)mat2_ptr(self)->v, (float *)mat2_ptr(other)->v, 4) ? Qtrue : Qfalse;
 }
 
@@ -273,12 +273,12 @@ mat2_inspect(VALUE self)
 static VALUE
 mat2_mul(VALUE self, VALUE other)
 {
-  if (rb_obj_is_kind_of(other, cMat2)) {
+  if (cglm_typed_p(other, &cglm_mat2_type)) {
     VALUE obj = rb_obj_alloc(rb_obj_class(self));
     glm_mat2_mul(mat2_ptr(self)->v, mat2_ptr(other)->v, mat2_ptr(obj)->v);
     return obj;
   }
-  if (rb_obj_is_kind_of(other, cVec2)) {
+  if (cglm_typed_p(other, &cglm_vec2_type)) {
     VALUE obj = rb_obj_alloc(cVec2);
     glm_mat2_mulv(mat2_ptr(self)->v, get_vec2(other)->v, get_vec2(obj)->v);
     return obj;
@@ -350,7 +350,7 @@ mat3_initialize(int argc, VALUE *argv, VALUE self)
   cglm_mat3_t *p = mat3_ptr(self);
   if (argc == 0) return self;
   if (argc > 1) rb_error_arity(argc, 0, 1);
-  if (rb_obj_is_kind_of(argv[0], cMat3)) {
+  if (cglm_typed_p(argv[0], &cglm_mat3_type)) {
     glm_mat3_copy(mat3_ptr(argv[0])->v, p->v);
     return self;
   }
@@ -442,7 +442,7 @@ mat3_set(int argc, VALUE *argv, VALUE self)
 static VALUE
 mat3_equal(VALUE self, VALUE other)
 {
-  if (!rb_obj_is_kind_of(other, cMat3)) return Qfalse;
+  if (!cglm_typed_p(other, &cglm_mat3_type)) return Qfalse;
   return cglm_floats_equal((float *)mat3_ptr(self)->v, (float *)mat3_ptr(other)->v, 9) ? Qtrue : Qfalse;
 }
 
@@ -458,12 +458,12 @@ mat3_inspect(VALUE self)
 static VALUE
 mat3_mul(VALUE self, VALUE other)
 {
-  if (rb_obj_is_kind_of(other, cMat3)) {
+  if (cglm_typed_p(other, &cglm_mat3_type)) {
     VALUE obj = rb_obj_alloc(rb_obj_class(self));
     glm_mat3_mul(mat3_ptr(self)->v, mat3_ptr(other)->v, mat3_ptr(obj)->v);
     return obj;
   }
-  if (rb_obj_is_kind_of(other, cVec3)) {
+  if (cglm_typed_p(other, &cglm_vec3_type)) {
     VALUE obj = rb_obj_alloc(cVec3);
     glm_mat3_mulv(mat3_ptr(self)->v, get_vec3(other)->v, get_vec3(obj)->v);
     return obj;
@@ -543,7 +543,7 @@ mat4_initialize(int argc, VALUE *argv, VALUE self)
   cglm_mat4_t *p = mat4_ptr(self);
   if (argc == 0) return self;
   if (argc > 1) rb_error_arity(argc, 0, 1);
-  if (rb_obj_is_kind_of(argv[0], cMat4)) {
+  if (cglm_typed_p(argv[0], &cglm_mat4_type)) {
     glm_mat4_copy(mat4_ptr(argv[0])->v, p->v);
     return self;
   }
@@ -591,13 +591,13 @@ mat4_s_translation(int argc, VALUE *argv, VALUE klass)
 {
   vec3 v;
   VALUE obj, x, y, z;
-  if (argc == 1 && rb_obj_is_kind_of(argv[0], cVec3)) {
+  if (argc == 1 && cglm_typed_p(argv[0], &cglm_vec3_type)) {
     glm_vec3_copy(get_vec3(argv[0])->v, v);
   } else {
     rb_scan_args(argc, argv, "3", &x, &y, &z);
-    v[0] = cglm_num_to_float(x, "x");
-    v[1] = cglm_num_to_float(y, "y");
-    v[2] = cglm_num_to_float(z, "z");
+    v[0] = cglm_num_to_float(x);
+    v[1] = cglm_num_to_float(y);
+    v[2] = cglm_num_to_float(z);
   }
   obj = rb_obj_alloc(klass);
   glm_translate_make(get_mat4(obj)->v, v);
@@ -609,10 +609,10 @@ mat4_s_scaling(int argc, VALUE *argv, VALUE klass)
 {
   vec3 v;
   VALUE obj;
-  if (argc == 1 && rb_obj_is_kind_of(argv[0], cVec3)) {
+  if (argc == 1 && cglm_typed_p(argv[0], &cglm_vec3_type)) {
     glm_vec3_copy(get_vec3(argv[0])->v, v);
   } else if (argc == 1) {
-    float s = cglm_num_to_float(argv[0], "scale");
+    float s = cglm_num_to_float(argv[0]);
     v[0] = v[1] = v[2] = s;
   } else {
     read_vec3_coords(argc, argv, v, "scale");
@@ -629,7 +629,7 @@ mat4_s_rotation(int argc, VALUE *argv, VALUE klass)
   vec3 axis;
   cglm_vec3_t *a = get_vec3(argv[0]);
   glm_vec3_copy(a->v, axis);
-  float angle = cglm_num_to_float(argv[1], "angle");
+  float angle = cglm_num_to_float(argv[1]);
   VALUE obj = rb_obj_alloc(klass);
   glm_rotate_make(get_mat4(obj)->v, angle, axis);
   return obj;
@@ -639,7 +639,7 @@ static VALUE
 mat4_s_rotation_x(VALUE klass, VALUE angle)
 {
   VALUE obj = rb_obj_alloc(klass);
-  glm_rotate_make(get_mat4(obj)->v, cglm_num_to_float(angle, "angle"), (vec3){1.0f, 0.0f, 0.0f});
+  glm_rotate_make(get_mat4(obj)->v, cglm_num_to_float(angle), (vec3){1.0f, 0.0f, 0.0f});
   return obj;
 }
 
@@ -647,7 +647,7 @@ static VALUE
 mat4_s_rotation_y(VALUE klass, VALUE angle)
 {
   VALUE obj = rb_obj_alloc(klass);
-  glm_rotate_make(get_mat4(obj)->v, cglm_num_to_float(angle, "angle"), (vec3){0.0f, 1.0f, 0.0f});
+  glm_rotate_make(get_mat4(obj)->v, cglm_num_to_float(angle), (vec3){0.0f, 1.0f, 0.0f});
   return obj;
 }
 
@@ -655,7 +655,7 @@ static VALUE
 mat4_s_rotation_z(VALUE klass, VALUE angle)
 {
   VALUE obj = rb_obj_alloc(klass);
-  glm_rotate_make(get_mat4(obj)->v, cglm_num_to_float(angle, "angle"), (vec3){0.0f, 0.0f, 1.0f});
+  glm_rotate_make(get_mat4(obj)->v, cglm_num_to_float(angle), (vec3){0.0f, 0.0f, 1.0f});
   return obj;
 }
 
@@ -679,10 +679,10 @@ static VALUE
 mat4_s_perspective(VALUE klass, VALUE fovy, VALUE aspect, VALUE nearv, VALUE farv)
 {
   VALUE obj = rb_obj_alloc(klass);
-  glm_perspective(cglm_num_to_float(fovy, "fovy"),
-                  cglm_num_to_float(aspect, "aspect"),
-                  cglm_num_to_float(nearv, "near"),
-                  cglm_num_to_float(farv, "far"),
+  glm_perspective(cglm_num_to_float(fovy),
+                  cglm_num_to_float(aspect),
+                  cglm_num_to_float(nearv),
+                  cglm_num_to_float(farv),
                   get_mat4(obj)->v);
   return obj;
 }
@@ -691,12 +691,12 @@ static VALUE
 mat4_s_ortho(VALUE klass, VALUE left, VALUE right, VALUE bottom, VALUE top, VALUE nearv, VALUE farv)
 {
   VALUE obj = rb_obj_alloc(klass);
-  glm_ortho(cglm_num_to_float(left, "left"),
-            cglm_num_to_float(right, "right"),
-            cglm_num_to_float(bottom, "bottom"),
-            cglm_num_to_float(top, "top"),
-            cglm_num_to_float(nearv, "near"),
-            cglm_num_to_float(farv, "far"),
+  glm_ortho(cglm_num_to_float(left),
+            cglm_num_to_float(right),
+            cglm_num_to_float(bottom),
+            cglm_num_to_float(top),
+            cglm_num_to_float(nearv),
+            cglm_num_to_float(farv),
             get_mat4(obj)->v);
   return obj;
 }
@@ -742,7 +742,7 @@ mat4_set(int argc, VALUE *argv, VALUE self)
 static VALUE
 mat4_equal(VALUE self, VALUE other)
 {
-  if (!rb_obj_is_kind_of(other, cMat4)) return Qfalse;
+  if (!cglm_typed_p(other, &cglm_mat4_type)) return Qfalse;
   return cglm_floats_equal((float *)mat4_ptr(self)->v, (float *)mat4_ptr(other)->v, 16) ? Qtrue : Qfalse;
 }
 
@@ -758,12 +758,12 @@ mat4_inspect(VALUE self)
 static VALUE
 mat4_mul(VALUE self, VALUE other)
 {
-  if (rb_obj_is_kind_of(other, cMat4)) {
+  if (cglm_typed_p(other, &cglm_mat4_type)) {
     VALUE obj = rb_obj_alloc(rb_obj_class(self));
     glm_mat4_mul(mat4_ptr(self)->v, mat4_ptr(other)->v, mat4_ptr(obj)->v);
     return obj;
   }
-  if (rb_obj_is_kind_of(other, cVec4)) {
+  if (cglm_typed_p(other, &cglm_vec4_type)) {
     VALUE obj = rb_obj_alloc(cVec4);
     glm_mat4_mulv(mat4_ptr(self)->v, get_vec4(other)->v, get_vec4(obj)->v);
     return obj;

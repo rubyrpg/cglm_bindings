@@ -29,16 +29,6 @@ CGLM_DEFINE_TYPE(cglm_mat3_type, cglm_mat3_t);
 CGLM_DEFINE_TYPE(cglm_mat4_type, cglm_mat4_t);
 CGLM_DEFINE_TYPE(cglm_quat_type, cglm_quat_t);
 
-float
-cglm_num_to_float(VALUE value, const char *what)
-{
-  if (!RB_FLOAT_TYPE_P(value) && !RB_INTEGER_TYPE_P(value) &&
-      !rb_obj_is_kind_of(value, rb_cNumeric)) {
-    rb_raise(rb_eTypeError, "%s must be a number, got %s", what, rb_obj_classname(value));
-  }
-  return (float)NUM2DBL(value);
-}
-
 VALUE
 cglm_float_value(float value)
 {
