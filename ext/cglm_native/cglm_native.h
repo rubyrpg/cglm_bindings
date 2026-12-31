@@ -8,6 +8,13 @@
 #include <stdio.h>
 #include <string.h>
 
+/* Ruby's embedded TypedData payload is not guaranteed to be 16/32-byte
+ * aligned. Keep CGLM's types unaligned and use its unaligned SIMD paths so
+ * our values are safe wherever Ruby places them. */
+#ifndef CGLM_ALL_UNALIGNED
+#define CGLM_ALL_UNALIGNED
+#endif
+
 #include "cglm/cglm.h"
 
 extern VALUE mCGLM;
