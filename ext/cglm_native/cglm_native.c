@@ -68,11 +68,15 @@ cglm_write_into(VALUE buffer, const void *data, size_t bytes, VALUE offset_value
 VALUE
 cglm_hash_floats(const float *values, int count)
 {
-  VALUE ary = rb_ary_new_capa(count);
+  st_index_t h = rb_hash_start((st_index_t)count);
   for (int i = 0; i < count; i++) {
-    rb_ary_push(ary, rb_float_new((double)values[i]));
+    /* -0.0f == 0.0f, so normalize to keep equal values on the same hash. */
+    float value = values[i] == 0.0f ? 0.0f : values[i];
+    uint32_t bits;
+    memcpy(&bits, &value, sizeof(bits));
+    h = rb_hash_uint32(h, bits);
   }
-  return rb_hash(ary);
+  return ULL2NUM((unsigned long long)rb_hash_end(h));
 }
 
 VALUE

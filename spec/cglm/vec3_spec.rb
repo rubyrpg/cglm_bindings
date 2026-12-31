@@ -78,6 +78,14 @@ RSpec.describe CGLM::Vec3 do
       expect(a).not_to eq(b)
     end
 
+    it "hashes equal zeros and values consistently for Hash keys" do
+      positive = described_class[0.0, 1.0, 2.0]
+      negative = described_class[-0.0, 1.0, 2.0]
+      expect(positive).to eq(negative)
+      expect(positive.hash).to eq(negative.hash)
+      expect({ positive => :found }[described_class[0.0, 1.0, 2.0]]).to eq(:found)
+    end
+
     it "serializes to arrays and to raw float32 bytes" do
       expect(a.to_a).to eq([1.0, 2.0, 3.0])
       expect(a.to_bytes.bytesize).to eq(12)
