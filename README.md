@@ -29,6 +29,7 @@ require "cglm_bindings"
 - **Precision:** all components are `float` (float32). Ruby values are converted to/from `Float` on the boundary.
 - **Matrices:** stored and uploaded in column-major order, matching OpenGL/CGLM. Element access follows mathematical notation: `mat[row, col]`. `to_a` returns the flat column-major values in the same order as raw memory; `to_columns` returns nested columns; `to_bytes` and `write_into` produce the raw column-major float32 buffer for `glUniformMatrix4fv(..., transpose = GL_FALSE, ...)`. Constructors take nested columns or flat column-major values; no transposes or row-major conversions are needed.
 - **Multiplication:** matrices multiply on the left of column vectors: `Matrix * Vec4`, `Mat4 * Mat4`. For a point use `mat.transform_point(vec3)` (w = 1) or `mat * CGLM::Vec4[x, y, z, 1]`; for a direction use `mat.transform_direction(vec3)` (w = 0).
+- **Scalar multiplication:** scalars go on the right: `vec * 2.0` (or use `vec.scale!(2.0)`). `2.0 * vec` is intentionally unsupported and raises `TypeError`; Ruby's `coerce` protocol would require allocating a wrapper object and an argument pair on every call.
 - **Quaternions:** stored as `[x, y, z, w]` (CGLM's order, scalar `w` last). `Quat#*` accepts a `Quat` (composition) or a `Vec3` (rotate). Angles are in radians unless stated otherwise; `Quat.from_euler(x, y, z, degrees: true)` (or `Quat.from_euler(vec3, degrees: true)`, or a trailing `true` positional argument) accepts degrees.
 - **Aliasing:** `write_into` uses byte offsets; a `Mat4` writes 64 bytes, `Mat3` 36, `Mat2` 16, `Vec4`/`Quat` 16, `Vec3` 12, `Vec2` 8.
 - **Errors:** wrong types raise `TypeError`; wrong arities/array shapes raise `ArgumentError`; out-of-range indices and too-small buffers raise `IndexError`. `write_into` raises `FrozenError` on frozen strings.
@@ -99,7 +100,7 @@ model.transform_points!(points)              # transform in place, returns point
 |---|---|
 | Construction | `.new(x = 0, ...)`, `.[](x, ...)`, `.new(other_vec)`, `.new([x, ...])`, `.zero`, `.one` |
 | Components | `x`, `y`, (`z`, `w`), `x=`, ..., `[]`, `[]=` (negative indices supported) |
-| Arithmetic | `+`, `-`, `*` (scalar), `/` (scalar), `-@`, `mul` (component-wise), `add!`, `sub!`, `mul!`, `scale!` |
+| Arithmetic | `+`, `-`, `*` (scalar on the right), `/` (scalar), `-@`, `mul` (component-wise), `add!`, `sub!`, `mul!`, `scale!` |
 | Geometry | `dot`, `cross` (`Vec2` returns scalar; `Vec3` returns `Vec3`), `length`/`magnitude`, `length_squared`/`magnitude_squared`, `normalize`, `normalize!`, `distance`, `distance_squared`, `lerp` |
 | Buffers / value | `to_a`, `to_bytes`, `write_into(buffer, offset = 0)`, `==`, `eql?`, `hash`, `inspect`, `to_s`, `dup`/`clone` |
 
