@@ -45,6 +45,8 @@ RSpec.describe CGLM::Vec2 do
       expect_vec(a + b, [5.0, 8.0])
       expect_vec(a - b, [-3.0, -4.0])
       expect_vec(a * 3, [3.0, 6.0])
+      expect_vec(3 * a, [3.0, 6.0])
+      expect_vec(0.5 * a, [0.5, 1.0])
       expect_vec(a / 2, [0.5, 1.0])
       expect_vec(-a, [-1.0, -2.0])
       expect_vec(a.mul(b), [4.0, 12.0])
@@ -127,6 +129,10 @@ RSpec.describe CGLM::Vec2 do
       expect { described_class.new("a", 1) }.to raise_error(TypeError)
       expect { a + [1, 1] }.to raise_error(TypeError)
       expect { a.dot(1) }.to raise_error(TypeError)
+      expect { 2 + a }.to raise_error(TypeError)
+      expect { 2 - a }.to raise_error(TypeError)
+      expect { 2 / a }.to raise_error(TypeError)
+      expect { a.coerce("x") }.to raise_error(TypeError)
     end
   end
 end

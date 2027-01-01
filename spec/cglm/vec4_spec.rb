@@ -24,6 +24,8 @@ RSpec.describe CGLM::Vec4 do
     expect_vec(a + b, [6.0, 8.0, 10.0, 12.0])
     expect_vec(a - b, [-4.0, -4.0, -4.0, -4.0])
     expect_vec(a * 2, [2.0, 4.0, 6.0, 8.0])
+    expect_vec(2 * a, [2.0, 4.0, 6.0, 8.0])
+    expect_vec(0.5 * a, [0.5, 1.0, 1.5, 2.0])
     expect_vec(a / 2, [0.5, 1.0, 1.5, 2.0])
     expect_vec(-a, [-1.0, -2.0, -3.0, -4.0])
     expect_vec(a.mul(b), [5.0, 12.0, 21.0, 32.0])
@@ -62,5 +64,8 @@ RSpec.describe CGLM::Vec4 do
     expect { a[4] }.to raise_error(IndexError)
     expect { a * b }.to raise_error(TypeError)
     expect { a + [1, 2, 3, 4] }.to raise_error(TypeError)
+    expect { 2 + a }.to raise_error(TypeError)
+    expect { 2 - a }.to raise_error(TypeError)
+    expect { 2 / a }.to raise_error(TypeError)
   end
 end

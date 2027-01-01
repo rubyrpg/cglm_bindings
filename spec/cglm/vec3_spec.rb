@@ -38,6 +38,8 @@ RSpec.describe CGLM::Vec3 do
       expect_vec(a + b, [5.0, 7.0, 9.0])
       expect_vec(a - b, [-3.0, -3.0, -3.0])
       expect_vec(a * 2, [2.0, 4.0, 6.0])
+      expect_vec(2 * a, [2.0, 4.0, 6.0])
+      expect_vec(1.5 * a, [1.5, 3.0, 4.5])
       expect_vec(a / 2, [0.5, 1.0, 1.5])
       expect_vec(-a, [-1.0, -2.0, -3.0])
       expect_vec(a.mul(b), [4.0, 10.0, 18.0])
@@ -98,6 +100,17 @@ RSpec.describe CGLM::Vec3 do
 
     it "accepts Integer and Float components" do
       expect(described_class[1, 2.5, Rational(1, 2)].to_a).to eq([1.0, 2.5, 0.5])
+    end
+  end
+
+  describe "type safety" do
+    it "rejects non-numeric operands and unsupported scalar-left operations" do
+      expect { a + [1, 2, 3] }.to raise_error(TypeError)
+      expect { a * b }.to raise_error(TypeError)
+      expect { 2 + a }.to raise_error(TypeError)
+      expect { 2 - a }.to raise_error(TypeError)
+      expect { 2 / a }.to raise_error(TypeError)
+      expect { a.coerce("x") }.to raise_error(TypeError)
     end
   end
 end

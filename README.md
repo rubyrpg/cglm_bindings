@@ -99,7 +99,7 @@ model.transform_points!(points)              # transform in place, returns point
 |---|---|
 | Construction | `.new(x = 0, ...)`, `.[](x, ...)`, `.new(other_vec)`, `.new([x, ...])`, `.zero`, `.one` |
 | Components | `x`, `y`, (`z`, `w`), `x=`, ..., `[]`, `[]=` (negative indices supported) |
-| Arithmetic | `+`, `-`, `*` (scalar), `/` (scalar), `-@`, `mul` (component-wise), `add!`, `sub!`, `mul!`, `scale!` |
+| Arithmetic | `+`, `-`, `*` (scalar, either order), `/` (scalar), `-@`, `mul` (component-wise), `add!`, `sub!`, `mul!`, `scale!` |
 | Geometry | `dot`, `cross` (`Vec2` returns scalar; `Vec3` returns `Vec3`), `length`/`magnitude`, `length_squared`/`magnitude_squared`, `normalize`, `normalize!`, `distance`, `distance_squared`, `lerp` |
 | Buffers / value | `to_a`, `to_bytes`, `write_into(buffer, offset = 0)`, `==`, `eql?`, `hash`, `inspect`, `to_s`, `dup`/`clone` |
 

@@ -918,6 +918,75 @@ vec4_lerp(VALUE self, VALUE other, VALUE t)
 }
 
 /* ------------------------------------------------------------------------- */
+/* Scalar coercion                                                           */
+/* ------------------------------------------------------------------------- */
+
+static VALUE cScalar;
+
+typedef struct {
+  float value;
+} cglm_scalar_t;
+
+static size_t
+scalar_memsize(const void *ptr)
+{
+  (void)ptr;
+  return sizeof(cglm_scalar_t);
+}
+
+static const rb_data_type_t cglm_scalar_type = {
+  "cglm_scalar",
+  { NULL, RUBY_DEFAULT_FREE, scalar_memsize, },
+  0, 0, RUBY_TYPED_FREE_IMMEDIATELY,
+};
+
+static cglm_scalar_t *
+scalar_ptr(VALUE obj)
+{
+  return (cglm_scalar_t *)cglm_typed_data(obj, &cglm_scalar_type);
+}
+
+static VALUE
+scalar_alloc(VALUE klass)
+{
+  cglm_scalar_t *ptr;
+  VALUE obj = TypedData_Make_Struct(klass, cglm_scalar_t, &cglm_scalar_type, ptr);
+  ptr->value = 0.0f;
+  return obj;
+}
+
+static VALUE
+scalar_mul(VALUE self, VALUE other)
+{
+  VALUE scalar = cglm_float_value(scalar_ptr(self)->value);
+  if (cglm_typed_p(other, &cglm_vec2_type)) return vec2_mul_scalar(other, scalar);
+  if (cglm_typed_p(other, &cglm_vec3_type)) return vec3_mul_scalar(other, scalar);
+  if (cglm_typed_p(other, &cglm_vec4_type)) return vec4_mul_scalar(other, scalar);
+  rb_raise(rb_eTypeError, "CGLM::Scalar can only be multiplied by a CGLM vector");
+}
+
+static VALUE
+scalar_unsupported(VALUE self, VALUE other)
+{
+  (void)self;
+  (void)other;
+  rb_raise(rb_eTypeError, "CGLM::Scalar only supports multiplication");
+  return Qnil;
+}
+
+static VALUE
+vec_coerce(VALUE self, VALUE other)
+{
+  if (!rb_obj_is_kind_of(other, rb_cNumeric)) {
+    rb_raise(rb_eTypeError, "%s can't be coerced into %s",
+             rb_obj_classname(self), rb_obj_classname(other));
+  }
+  VALUE scalar = scalar_alloc(cScalar);
+  scalar_ptr(scalar)->value = cglm_num_to_float(other);
+  return rb_assoc_new(scalar, self);
+}
+
+/* ------------------------------------------------------------------------- */
 /* Registration                                                              */
 /* ------------------------------------------------------------------------- */
 
@@ -938,6 +1007,7 @@ vec4_lerp(VALUE self, VALUE other, VALUE t)
   rb_define_method(klass, "to_s", prefix##_inspect, 0);                    \
   rb_define_method(klass, "+", prefix##_add, 1);                           \
   rb_define_method(klass, "-", prefix##_sub, 1);                           \
+  rb_define_method(klass, "coerce", vec_coerce, 1);                        \
   rb_define_method(klass, "mul", prefix##_mul_vec, 1);                     \
   rb_define_method(klass, "mul!", prefix##_mul_vec_bang, 1);               \
   rb_define_method(klass, "add!", prefix##_add_bang, 1);                   \
@@ -961,6 +1031,14 @@ cglm_init_vec(void)
   cVec2 = rb_define_class_under(mCGLM, "Vec2", rb_cObject);
   cVec3 = rb_define_class_under(mCGLM, "Vec3", rb_cObject);
   cVec4 = rb_define_class_under(mCGLM, "Vec4", rb_cObject);
+
+  cScalar = rb_define_class_under(mCGLM, "Scalar", rb_cObject);
+  rb_define_alloc_func(cScalar, scalar_alloc);
+  rb_define_method(cScalar, "*", scalar_mul, 1);
+  rb_define_method(cScalar, "+", scalar_unsupported, 1);
+  rb_define_method(cScalar, "-", scalar_unsupported, 1);
+  rb_define_method(cScalar, "/", scalar_unsupported, 1);
+  rb_define_method(cScalar, "**", scalar_unsupported, 1);
 
   DEFINE_VEC_COMMON(vec2, cVec2, vec2_alloc);
   rb_define_method(cVec2, "*", vec2_mul_scalar, 1);
